@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Wortschatz-Quiz: Klima</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f4f1e8;
+      margin: 0;
+      padding: 30px;
+      color: #333;
+    }
+
+    .container {
+      max-width: 760px;
+      margin: 0 auto;
+      background: white;
+      padding: 30px;
+      border-radius: 18px;
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.12);
+    }
+
+    h1 {
+      text-align: center;
+      margin-top: 0;
+      color: #355c3a;
+    }
+
+    .progress {
+      text-align: center;
+      margin-bottom: 20px;
+      color: #666;
+      font-size: 16px;
+    }
+
+    .definition-box {
+      background: #eef5e9;
+      border-left: 6px solid #74a65d;
+      padding: 24px;
+      border-radius: 12px;
+      font-size: 24px;
+      line-height: 1.4;
+      margin-bottom: 28px;
+      min-height: 90px;
+      display: flex;
+      align-items: center;
+    }
+
+    .options {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+    }
+
+    button {
+      font-size: 20px;
+      padding: 16px;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      background: #f0f0f0;
+      transition: 0.2s;
+    }
+
+    button:hover {
+      background: #e2e2e2;
+      transform: scale(1.02);
+    }
+
+    button.correct {
+      background: #9fd18b;
+      color: #173d16;
+    }
+
+    button.wrong {
+      background: #f2a0a0;
+      color: #5a1515;
+    }
+
+    .feedback {
+      text-align: center;
+      margin-top: 20px;
+      font-size: 20px;
+      min-height: 28px;
+      font-weight: bold;
+    }
+
+    .result {
+      text-align: center;
+      font-size: 24px;
+      line-height: 1.5;
+    }
+
+    .restart {
+      margin-top: 24px;
+      background: #74a65d;
+      color: white;
+    }
+
+    @media (max-width: 600px) {
+      .options {
+        grid-template-columns: 1fr;
+      }
+
+      .definition-box {
+        font-size: 20px;
+      }
+
+      button {
+        font-size: 18px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Wortschatz-Quiz: Klima</h1>
+
+    <div id="quiz">
+      <div class="progress" id="progress"></div>
+      <div class="definition-box" id="definition"></div>
+      <div class="options" id="options"></div>
+      <div class="feedback" id="feedback"></div>
+    </div>
+  </div>
+
+  <script>
+    const questions = [
+      { word: "der Klimawandel", definition: "Das Klima auf der Erde verändert sich. Es wird oft wärmer." },
+      { word: "die Temperatur", definition: "Sie zeigt, wie warm oder kalt etwas ist." },
+      { word: "die Hitze", definition: "Sehr warmes Wetter oder hohe Temperaturen." },
+      { word: "die Wärme", definition: "Angenehme oder starke Wärme." },
+      { word: "die Kälte", definition: "Niedrige Temperaturen, wenn es kalt ist." },
+      { word: "kühl", definition: "Nicht warm und nicht kalt." },
+      { word: "die Klimaanlage", definition: "Ein Gerät, das die Luft in einem Raum kühler macht." },
+      { word: "die Trockenheit", definition: "Es regnet lange Zeit nicht genug." },
+      { word: "trocken", definition: "Ohne oder mit wenig Wasser." },
+      { word: "die Dürre", definition: "Eine lange Zeit ohne Regen." },
+      { word: "die Überschwemmung", definition: "Zu viel Wasser bedeckt Straßen, Häuser oder Felder." },
+      { word: "das Gewitter", definition: "Ein Unwetter mit Blitz und Donner." },
+      { word: "der Sturm", definition: "Sehr starker Wind." },
+      { word: "das Gewächshaus", definition: "Ein Haus aus Glas, in dem Pflanzen wachsen." },
+      { word: "anbauen", definition: "Pflanzen oder Gemüse auf einem Feld oder im Garten wachsen lassen." },
+      { word: "wachsen", definition: "Größer werden." },
+      { word: "die Technologie", definition: "Technische Geräte, Maschinen und neue technische Ideen." },
+      { word: "entwickeln", definition: "Etwas Neues machen oder verbessern." },
+      { word: "optimistisch", definition: "Denken, dass etwas gut wird." },
+      { word: "pessimistisch", definition: "Denken, dass etwas schlecht wird." },
+      { word: "steigen", definition: "Nach oben gehen oder größer werden." },
+      { word: "die Erde", definition: "Unser Planet, auf dem wir leben." },
+      { word: "erfinden", definition: "Etwas Neues machen, das es vorher nicht gab." },
+      { word: "umbauen", definition: "Etwas verändern oder anders bauen." },
+      { word: "vermuten", definition: "Glauben, dass etwas wahr ist, ohne es sicher zu wissen." }
+    ];
+
+    let currentIndex = 0;
+    let score = 0;
+    let locked = false;
+
+    const definitionEl = document.getElementById("definition");
+    const optionsEl = document.getElementById("options");
+    const feedbackEl = document.getElementById("feedback");
+    const progressEl = document.getElementById("progress");
+    const quizEl = document.getElementById("quiz");
+
+    function shuffle(array) {
+      return [...array].sort(() => Math.random() - 0.5);
+    }
+
+    function getOptions(correctWord) {
+      const wrongWords = questions
+        .map(q => q.word)
+        .filter(word => word !== correctWord);
+
+      const fiveWrongWords = shuffle(wrongWords).slice(0, 5);
+      return shuffle([correctWord, ...fiveWrongWords]);
+    }
+
+    function showQuestion() {
+      locked = false;
+      feedbackEl.textContent = "";
+      optionsEl.innerHTML = "";
+
+      const currentQuestion = questions[currentIndex];
+      definitionEl.textContent = currentQuestion.definition;
+      progressEl.textContent = `Definition ${currentIndex + 1} von ${questions.length}`;
+
+      const options = getOptions(currentQuestion.word);
+
+      options.forEach(option => {
+        const button = document.createElement("button");
+        button.textContent = option;
+        button.onclick = () => checkAnswer(button, option, currentQuestion.word);
+        optionsEl.appendChild(button);
+      });
+    }
+
+    function checkAnswer(button, selectedWord, correctWord) {
+      if (locked) return;
+      locked = true;
+
+      const buttons = document.querySelectorAll("button");
+
+      if (selectedWord === correctWord) {
+        button.classList.add("correct");
+        feedbackEl.textContent = "Richtig!";
+        score++;
+      } else {
+        button.classList.add("wrong");
+        feedbackEl.textContent = `Falsch. Richtig ist: ${correctWord}`;
+
+        buttons.forEach(btn => {
+          if (btn.textContent === correctWord) {
+            btn.classList.add("correct");
+          }
+        });
+      }
+
+      setTimeout(() => {
+        currentIndex++;
+
+        if (currentIndex < questions.length) {
+          showQuestion();
+        } else {
+          showResult();
+        }
+      }, 1400);
+    }
+
+    function showResult() {
+      quizEl.innerHTML = `
+        <div class="result">
+          <p>Fertig!</p>
+          <p>Du hast <strong>${score}</strong> von <strong>${questions.length}</strong> richtig.</p>
+          <button class="restart" onclick="restartQuiz()">Noch einmal spielen</button>
+        </div>
+      `;
+    }
+
+    function restartQuiz() {
+      currentIndex = 0;
+      score = 0;
+      quizEl.innerHTML = `
+        <div class="progress" id="progress"></div>
+        <div class="definition-box" id="definition"></div>
+        <div class="options" id="options"></div>
+        <div class="feedback" id="feedback"></div>
+      `;
+      location.reload();
+    }
+
+    showQuestion();
+  </script>
+</body>
+</html>
